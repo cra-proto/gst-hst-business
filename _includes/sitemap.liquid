@@ -85,7 +85,22 @@
   {%- endif -%}
   {%- assign ch = tree_path | slice: -1 -%}
   {%- if ch == "/" -%}
-    {%- assign tree_path = tree_path | append: "index.html" -%}
+    {%- assign src_filename = p.path | split: "/" | last -%}
+    {%- assign src_parts = src_filename | split: "." -%}
+    {%- if src_parts.size > 1 -%}
+      {%- assign src_ext = src_parts | last | downcase -%}
+      {%- assign ext_with_dot_len = src_ext.size | plus: 1 -%}
+      {%- assign base_len = src_filename.size | minus: ext_with_dot_len -%}
+      {%- assign src_base = src_filename | slice: 0, base_len | downcase -%}
+      {%- assign valid_exts = "md,markdown,mkdown,mkdn,mkd,html,htm" | split: "," -%}
+      {%- if (src_base == "index" or src_base == "readme") and valid_exts contains src_ext -%}
+        {%- assign tree_path = tree_path | append: src_filename -%}
+      {%- else -%}
+        {%- assign tree_path = tree_path | append: "index.html" -%}
+      {%- endif -%}
+    {%- else -%}
+      {%- assign tree_path = tree_path | append: "index.html" -%}
+    {%- endif -%}
   {%- endif -%}
   {%- if section_list.size > 0 -%}
     {%- assign in_section = false -%}
@@ -183,13 +198,15 @@
     <ul role="group">{{ crlf }}
     {%- endfor -%}
   {%- endif -%}
-  {%- assign display_label = filename -%}
+  {%- assign display_label = p.path | split: "/" | last -%}
   {%- assign leaf_level = open_folders.size | plus: 1 -%}
+
   {%- if p.url -%}
       <li role="treeitem" aria-selected="false" aria-level="{{ leaf_level }}" data-action-id="noaction" class="nowrap tv-list node-circle node-outline-none"><span class="tv-filtered"><a tabindex="-1" target="_blank" class="tv-page-link" data-exit="false" href="{{ p.url | relative_url }}"{% if p.tooltip %} data-content-tooltip="{{ p.title | escape_once }}"{% endif %}><span class="tv-page-url">{{ display_label | escape }}</span>{%- if p.title -%}<small class="tv-page-title small text-muted" lang="{{ p.language | default: p.lang | default: page.language | default: page.lang | default: 'en' }}">  {{ p.title | escape_once }}</small>{%- endif -%}</a></span></li>{{ crlf }}
   {%- else -%}
       <li role="treeitem" aria-selected="false" aria-level="{{ leaf_level }}" data-action-id="static-noaction" class="nowrap tv-list node-circle node-outline-solid">{%- if include.show_label != false -%}<span class="label label-default position-relative tv-type">static</span>{%- endif -%}<span class="tv-filtered"><a tabindex="-1" target="_blank" class="tv-page-link" data-exit="false" href="{{ p.path | relative_url }}"><span class="tv-page-url">{{ display_label | escape }}</span></a></span></li>{{ crlf }}
   {%- endif -%}
+
 {%- endfor -%}
 {%- if open_folders.size > 0 -%}
   {%- for i in (1..open_folders.size) -%}
